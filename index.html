@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The R</title>
+<style>
+  :root{
+    --bg:#052e27; --panel:#0a3d34; --panel2:#0c4a3f; --line:#145b4d;
+    --lime:#d9f2a6; --lime-dim:#a9c97f; --coral:#ff9a88; --amber:#ffcf7a;
+    --text:#eaf5ec; --mut:#8fbaab; --ink:#052e27;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--text);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    padding:20px 16px calc(32px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+  h1{font-size:28px;margin:0 0 2px;letter-spacing:-.3px}
+  h1 b{color:var(--lime)}
+  .sub{color:var(--mut);font-size:14px;margin:0 0 16px;max-width:52ch;line-height:1.5}
+  .pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .pick button{font:600 13px/1.2 inherit;padding:9px 12px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--line);background:var(--panel);color:var(--text)}
+  .pick button[aria-pressed=true]{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+  .stage-wrap{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:18px;align-items:start}
+  @media(max-width:560px){.stage-wrap{grid-template-columns:1fr}}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .node-ring{fill:var(--panel2);stroke:var(--line);stroke-width:2;transition:.35s}
+  .node-ring.on{fill:var(--lime);stroke:var(--lime)}
+  .node-ring.done{fill:var(--panel2);stroke:var(--lime-dim)}
+  .node-num{fill:var(--mut);font:700 15px "Inter Tight",system-ui,sans-serif;text-anchor:middle;transition:.35s}
+  .node-num.on{fill:var(--ink)} .node-num.done{fill:var(--lime-dim)}
+  .car{fill:var(--coral);filter:drop-shadow(0 0 6px rgba(255,154,136,.8));transition:cx .5s cubic-bezier(.5,0,.2,1),cy .5s cubic-bezier(.5,0,.2,1)}
+  .rstroke{fill:none;stroke:var(--line);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;min-height:220px}
+  .tag{display:inline-block;font:700 11px/1 inherit;letter-spacing:1.3px;text-transform:uppercase;
+    color:var(--ink);background:var(--lime);border-radius:999px;padding:5px 10px;margin-bottom:10px}
+  .tag.corner{background:var(--amber)} .tag.side{background:var(--coral)}
+  .card h3{margin:0 0 4px;font-size:19px}
+  .ask{color:var(--mut);font-size:13px;margin:0 0 12px;font-style:italic}
+  .ans{font-size:15.5px;line-height:1.55}
+  .ans b{color:var(--lime)} .ans b.c{color:var(--coral)}
+  .ctl{display:flex;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}
+  .ctl button{font:600 14px/1 inherit;padding:11px 16px;border-radius:11px;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+  .ctl button.primary{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+  .ctl button:disabled{opacity:.4;cursor:default}
+  .steps{color:var(--mut);font-size:13px;margin-left:auto}
+  .legend{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px}
+  .legend .lr{display:flex;gap:10px;font-size:13px;color:var(--mut);padding:3px 0;line-height:1.4}
+  .legend .lr b{color:var(--text);font-weight:600}
+  .legend .lr span.k{color:var(--lime);font-weight:700;flex:none;width:18px}
+  .foot{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px;line-height:1.5}
+  .foot b{color:var(--lime)}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#052e27">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The R">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+  <h1>The&nbsp;<b>R</b></h1>
+  <p class="sub">Your reasoning, in one shape. Drive up the street — call it, translate it, reason it — then turn the corner. Pick a headline and drive.</p>
+
+  <div class="pick" id="pick"></div>
+
+  <div class="stage-wrap">
+    <svg id="rsvg" viewBox="0 0 220 330" role="img" aria-label="An R-shaped reasoning path">
+      <!-- R strokes -->
+      <path class="rstroke" d="M60 48 L60 300"/>
+      <path class="rstroke" d="M60 54 C 150 54, 150 168, 60 168"/>
+      <path class="rstroke" d="M60 166 L158 300"/>
+      <!-- nodes drawn by JS -->
+      <g id="nodes"></g>
+      <circle id="car" class="car" r="7" cx="60" cy="285"/>
+    </svg>
+
+    <div>
+      <div class="card">
+        <span class="tag" id="tag">① Call it</span>
+        <h3 id="stageName">Call it</h3>
+        <p class="ask" id="ask"></p>
+        <div class="ans" id="ans">Pick a headline above, then press <b>Drive&nbsp;▸</b> to walk the R.</div>
+        <div class="ctl">
+          <button id="back">◂ Back</button>
+          <button id="next" class="primary">Drive ▸</button>
+          <span class="steps" id="stepReadout">— / 5</span>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+
+  <p class="foot">Up the spine is the <b>reading</b>. The corner is the <b>behavior</b>. The leg kicks out to <b>who's on the other side</b>.<br>The word can't hijack you if you always translate it before you reason.</p>
+
+<script>
+(function(){
+  // node positions along the drive 1→5
+  var NODES=[
+    {x:60,y:285}, // 1 Call it (bottom spine)
+    {x:60,y:205}, // 2 Translate (mid spine)
+    {x:60,y:70},  // 3 Reason (top spine)
+    {x:135,y:104},// 4 Turn the corner (on the bowl)
+    {x:150,y:292} // 5 Other side (leg end)
+  ];
+  var STAGES=[
+    {name:"Call it",      tag:"① Call it",            cls:"",       ask:"Name the headline, exactly as it comes — no interpreting yet."},
+    {name:"Translate it", tag:"② Translate it",       cls:"",       ask:"What is it ACTUALLY? Kill the trap word — the label often lies."},
+    {name:"Reason it",    tag:"③ Reason it",          cls:"",       ask:"What does it DO? Walk the chain. Which mandate half, which way the hand?"},
+    {name:"Turn the corner",tag:"④ Turn the corner",  cls:"corner", ask:"What do people DO? Cheaper or better → more. Dearer or worse → less."},
+    {name:"The other side",tag:"⑤ The other side",    cls:"side",   ask:"Who wins, who loses? Follow the wire PAST the first party to who can't pass it on."}
+  ];
+  var EX=[
+    {name:"Tight labor market", s:[
+      "\u201CThe labor market is tight.\u201D",
+      "<b>Tight = workers scarce, economy overheating.</b> It does NOT mean \u201Cneeds loosening.\u201D The word is the liar.",
+      "Scarce workers \u2192 wages rise \u2192 inflation pressure \u2192 price stability binds \u2192 the Fed is <b>forced to tighten</b> (dear money) to cool it.",
+      "Dear money \u2192 borrowing and hiring slow; firms pull back, people spend less. Dearer \u2192 less.",
+      "<b>Owers</b> (borrowers) squeezed; <b>owners</b> (savers) rewarded \u2014 and don\u2019t stop at the bank, <b class=\"c\">follow the wire</b> to the borrower who actually pays."
+    ]},
+    {name:"Inflation runs hot", s:[
+      "\u201CInflation is running hot.\u201D",
+      "<b>Inflation = how FAST prices climb</b> \u2014 a speed, not a level. Too many dollars chasing too few goods.",
+      "Hot inflation \u2192 price stability binds \u2192 the Fed is <b>forced to hike</b> and drain the flood (dear money).",
+      "Expecting more, people <b>buy now</b> before prices rise \u2014 which speeds it up \u2014 until dear money finally cools demand.",
+      "Savers &amp; lenders <b class=\"c\">erode</b> first (dollars owed buy less), then get <b>rewarded</b> as rates climb; <b>fixed-rate debtors win</b> \u2014 they repay in lighter dollars."
+    ]},
+    {name:"The currency weakens", s:[
+      "\u201COur currency weakened.\u201D",
+      "<b>Weaker = each unit is worth less</b> \u2014 it takes more of it to buy one foreign dollar. The seesaw.",
+      "Our goods get <b>cheaper to foreigners</b>; foreign goods get <b class=\"c\">dearer to us</b>. One move, two directions.",
+      "Foreigners <b>buy more</b> of our exports (cheaper \u2192 more); our people <b class=\"c\">buy fewer</b> imports (dearer \u2192 less).",
+      "<b>Exporters win</b>; <b class=\"c\">importers and cash savers lose.</b> Same move, opposite sides of the line."
+    ]},
+    {name:"The Fed cuts rates", s:[
+      "\u201CThe Fed cut rates.\u201D",
+      "<b>Cheaper money</b> \u2014 the price lever down. This is <b>easing</b>, not \u201Crates down = bad.\u201D",
+      "Cheap money \u2192 banks lend \u2192 new money is created \u2192 the economy heats \u2192 inflation creeps in behind.",
+      "Cheaper \u2192 people and businesses <b>borrow and spend more.</b>",
+      "<b>Owers</b> (borrowers) relieved; <b class=\"c\">owners</b> (savers) erode as yields fall and inflation bites."
+    ]}
+  ];
+
+  var ei=0, si=0, started=false;
+  var nodesG=document.getElementById('nodes'), car=document.getElementById('car');
+
+  function buildPick(){
+    var h=EX.map(function(e,i){return '<button data-e="'+i+'" aria-pressed="'+(i===ei)+'">'+e.name+'</button>';}).join('');
+    document.getElementById('pick').innerHTML=h;
+  }
+  function buildNodes(){
+    var h='';
+    NODES.forEach(function(n,i){
+      h+='<circle class="node-ring" data-n="'+i+'" cx="'+n.x+'" cy="'+n.y+'" r="15"></circle>'
+       + '<text class="node-num" data-n="'+i+'" x="'+n.x+'" y="'+(n.y+5)+'">'+(i+1)+'</text>';
+    });
+    nodesG.innerHTML=h;
+  }
+  function buildLegend(){
+    document.getElementById('legend').innerHTML=STAGES.map(function(s,i){
+      return '<div class="lr"><span class="k">'+(i+1)+'</span><span><b>'+s.name+'</b> \u2014 '+s.ask+'</span></div>';
+    }).join('');
+  }
+
+  function render(){
+    // nodes
+    nodesG.querySelectorAll('.node-ring').forEach(function(c){
+      var n=+c.getAttribute('data-n'); c.classList.remove('on','done');
+      if(started){ if(n===si)c.classList.add('on'); else if(n<si)c.classList.add('done'); }
+    });
+    nodesG.querySelectorAll('.node-num').forEach(function(t){
+      var n=+t.getAttribute('data-n'); t.classList.remove('on','done');
+      if(started){ if(n===si)t.classList.add('on'); else if(n<si)t.classList.add('done'); }
+    });
+    // car
+    var pos=started?NODES[si]:NODES[0];
+    car.setAttribute('cx',pos.x); car.setAttribute('cy',pos.y);
+    car.style.opacity=started?1:.5;
+    // card
+    var st=STAGES[si];
+    var tag=document.getElementById('tag');
+    tag.className='tag '+st.cls; tag.textContent=st.tag;
+    document.getElementById('stageName').textContent=st.name;
+    document.getElementById('ask').textContent=st.ask;
+    var ans=document.getElementById('ans');
+    if(!started){ ans.innerHTML='Headline: <b>'+EX[ei].name+'</b>. Press <b>Drive\u00A0\u25B8</b> to walk the R one stage at a time.'; }
+    else { ans.innerHTML=EX[ei].s[si]; }
+    document.getElementById('stepReadout').textContent=(started?(si+1):'\u2014')+' / 5';
+    document.getElementById('back').disabled=!started||si===0;
+    var nx=document.getElementById('next');
+    nx.textContent = !started ? 'Drive \u25B8' : (si<4 ? 'Next \u25B8' : 'Restart \u21BA');
+    // pressed state on picker
+    document.querySelectorAll('#pick button').forEach(function(b){ b.setAttribute('aria-pressed', (+b.getAttribute('data-e'))===ei); });
+  }
+
+  document.getElementById('pick').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b)return;
+    ei=+b.getAttribute('data-e'); si=0; started=false; render();
+  });
+  document.getElementById('next').addEventListener('click',function(){
+    if(!started){ started=true; si=0; }
+    else if(si<4){ si++; }
+    else { started=false; si=0; }
+    render();
+  });
+  document.getElementById('back').addEventListener('click',function(){
+    if(started && si>0){ si--; render(); }
+  });
+
+  buildPick(); buildNodes(); buildLegend(); render();
+  try{ if(window.claude&&window.claude.ready) window.claude.ready(); }catch(e){}
+})();
+</script>
+<script>if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+</body>
+</html>
